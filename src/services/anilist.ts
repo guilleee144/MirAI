@@ -196,6 +196,30 @@ export async function getMediaByGenre(
   return data.Page
 }
 
+// Candidate pool for recommendations: well-rated, popular, non-adult titles that match
+// ANY of the given genres (the caller scores the overlap).
+export async function getRecommendationPool(
+  genres: string[],
+  type: 'ANIME' | 'MANGA',
+  page = 1,
+  perPage = 50
+) {
+  const query = `
+    query RecommendationPool($genres: [String], $type: MediaType, $page: Int, $perPage: Int) {
+      Page(page: $page, perPage: $perPage) {
+        pageInfo { total currentPage lastPage hasNextPage }
+        media(genre_in: $genres, type: $type, sort: POPULARITY_DESC, averageScore_greater: 70, isAdult: false) {
+          ${MEDIA_FRAGMENT}
+        }
+      }
+    }
+  `
+  const data = await anilistQuery<{ Page: { pageInfo: AniListPageInfo; media: AniListMedia[] } }>(
+    query, { genres, type, page, perPage }
+  )
+  return data.Page
+}
+
 // Get single media by ID
 export async function getMediaById(id: number) {
   const query = `

@@ -110,6 +110,29 @@ function isCatalogueGame(id: number, name: string): boolean {
 
 // ── Images ────────────────────────────────────────────────────────────────────
 
+/** Genre (lowercase Steam name) → Steam tag id, for filtering the store lists by genre. */
+export const STEAM_GENRE_TAGS: Record<string, number> = {
+  action: 19,
+  adventure: 21,
+  rpg: 122,
+  strategy: 9,
+  simulation: 599,
+  casual: 597,
+  indie: 492,
+  racing: 699,
+  sports: 701,
+  'massively multiplayer': 128,
+}
+
+/** Vertical (600x900) library poster first, then the usual header fallbacks. */
+export function buildPosterSources(appId: number | string, ...known: (string | null | undefined)[]): string[] {
+  return [
+    `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${appId}/library_600x900.jpg`,
+    `https://cdn.akamai.steamstatic.com/steam/apps/${appId}/library_600x900.jpg`,
+    ...buildImageSources(appId, ...known),
+  ]
+}
+
 /**
  * Candidate cover URLs, best first. Steam has moved cover art between CDN paths over the
  * years, so no single URL works for every game: the UI tries them in order (see GameImage).
@@ -213,12 +236,20 @@ function parseSearchRows(html: string, currency: string): { games: StoreGame[]; 
   return { games, rowCount: rows.length }
 }
 
-export async function getStoreList(category: GameListCategory, locale: StoreLocale, start = 0, count = 30): Promise<StoreListPage> {
+export async function getStoreList(
+  category: GameListCategory,
+  locale: StoreLocale,
+  start = 0,
+  count = 30,
+  /** Steam tag id (see STEAM_GENRE_TAGS): limits the list to one genre. */
+  tagId?: number
+): Promise<StoreListPage> {
   const { query } = GAME_LIST_CONFIG[category]
   // category1=998 → "Games" only (no DLC, soundtracks, software or hardware).
   const url =
     `${STORE_URL}/search/results/?query&${query}&category1=998` +
-    `&start=${start}&count=${count}&cc=${locale.priceCountry}&l=${locale.language}&infinite=1`
+    `&start=${start}&count=${count}&cc=${locale.priceCountry}&l=${locale.language}&infinite=1` +
+    (tagId ? `&tags=${tagId}` : '')
 
   const raw = await fetchJson<RawSearchPage>(url)
   if (!raw.success || typeof raw.results_html !== 'string') throw new Error('Unexpected Steam Store response')

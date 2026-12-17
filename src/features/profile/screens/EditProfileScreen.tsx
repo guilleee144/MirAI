@@ -13,17 +13,9 @@ import { launchImageLibrary } from 'react-native-image-picker'
 import { useAuth } from '@/providers/AuthProvider'
 import { supabase } from '@/services/supabase'
 import type { Database } from '@/types/supabase'
+import { MOODS } from '@/features/home/moods'
 
 type Profile = Database['public']['Tables']['profiles']['Row']
-
-const MOODS = [
-  { id: 'energetic', label: 'Energetic', color: '#FFB347' },
-  { id: 'calm', label: 'Calm', color: '#00D1FF' },
-  { id: 'excited', label: 'Excited', color: '#6C5CE7' },
-  { id: 'intense', label: 'Intense', color: '#FF6B6B' },
-  { id: 'happy', label: 'Happy', color: '#2EE59D' },
-  { id: 'melancholic', label: 'Melancholic', color: '#7B8496' },
-] as const
 
 export function EditProfileScreen() {
   const { user } = useAuth()

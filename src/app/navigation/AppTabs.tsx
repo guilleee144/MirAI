@@ -1,9 +1,11 @@
 // src/app/navigation/AppTabs.tsx
 // Replaces app/(app)/_layout.tsx (expo-router Tabs).
-import { Platform, Text, View } from 'react-native'
+import { Platform } from 'react-native'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { AppTabParamList } from './types'
+import { TabBarIcon } from '@/components/ui/TabBarIcon'
+import { useAvatarUrl } from '@/features/profile/useAvatarUrl'
 import { HomeScreen } from '@/features/home/screens/HomeScreen'
 import { ChatScreen } from '@/features/chat/screens/ChatScreen'
 import { DiscoverScreen } from '@/features/discover/screens/DiscoverScreen'
@@ -12,15 +14,10 @@ import { ProfileScreen } from '@/features/profile/screens/ProfileScreen'
 
 const Tab = createBottomTabNavigator<AppTabParamList>()
 
-function TabIcon({ focused, icon, label }: { focused: boolean; icon: string; label: string }) {
-  return (
-    <View style={{ alignItems: 'center', justifyContent: 'center', width: 60, height: 50, gap: 3 }}>
-      <Text style={{ fontSize: 22, color: focused ? '#6C5CE7' : '#B8C1D1' }}>{icon}</Text>
-      <Text style={{ fontSize: 11, color: focused ? '#6C5CE7' : '#B8C1D1', fontWeight: focused ? '600' : '400' }}>
-        {label}
-      </Text>
-    </View>
-  )
+/** Profile tab: the user's photo when there is one, a silhouette otherwise. */
+function ProfileTabIcon({ focused }: { focused: boolean }) {
+  const { data: avatarUrl } = useAvatarUrl()
+  return <TabBarIcon icon="user" label="Profile" focused={focused} avatarUrl={avatarUrl} showAvatar />
 }
 
 export function AppTabs() {
@@ -48,28 +45,24 @@ export function AppTabs() {
       <Tab.Screen
         name="Home"
         component={HomeScreen}
-        options={{ tabBarIcon: ({ focused }) => <TabIcon focused={focused} icon="⌂" label="Home" /> }}
+        options={{ tabBarIcon: ({ focused }) => <TabBarIcon icon="home" label="Home" focused={focused} /> }}
       />
       <Tab.Screen
         name="Chat"
         component={ChatScreen}
-        options={{ tabBarIcon: ({ focused }) => <TabIcon focused={focused} icon="◎" label="Chat" /> }}
+        options={{ tabBarIcon: ({ focused }) => <TabBarIcon icon="chat" label="Chat" focused={focused} /> }}
       />
       <Tab.Screen
         name="Discover"
         component={DiscoverScreen}
-        options={{ tabBarIcon: ({ focused }) => <TabIcon focused={focused} icon="✦" label="Discover" /> }}
+        options={{ tabBarIcon: ({ focused }) => <TabBarIcon icon="search" label="Discover" focused={focused} /> }}
       />
       <Tab.Screen
         name="Library"
         component={LibraryScreen}
-        options={{ tabBarIcon: ({ focused }) => <TabIcon focused={focused} icon="◈" label="Library" /> }}
+        options={{ tabBarIcon: ({ focused }) => <TabBarIcon icon="book" label="Library" focused={focused} /> }}
       />
-      <Tab.Screen
-        name="Profile"
-        component={ProfileScreen}
-        options={{ tabBarIcon: ({ focused }) => <TabIcon focused={focused} icon="○" label="Profile" /> }}
-      />
+      <Tab.Screen name="Profile" component={ProfileScreen} options={{ tabBarIcon: ({ focused }) => <ProfileTabIcon focused={focused} /> }} />
     </Tab.Navigator>
   )
 }

@@ -8,6 +8,7 @@ import { GameImage } from '@/components/ui/GameImage'
 import { GameMedia } from '@/features/media/components/GameMedia'
 import { useStoreGameDetail } from '@/features/discover/hooks/useSteamStore'
 import { LibraryStatusButton } from '@/features/library/components/LibraryStatusButton'
+import { FavoriteButton } from '@/features/library/components/FavoriteButton'
 
 const { width } = Dimensions.get('window')
 const HERO_HEIGHT = Math.round((width * 215) / 460)
@@ -118,6 +119,7 @@ export function GameDetailScreen({ route, navigation }: Props) {
                 metadata: { steam_appid: game.id },
               }}
             />
+            <FavoriteButton target={{ contentType: 'game', externalId: id, title: game.name, coverImage: game.image }} />
             <TouchableOpacity
               onPress={() => Linking.openURL(`https://store.steampowered.com/app/${game.id}`)}
               activeOpacity={0.8}

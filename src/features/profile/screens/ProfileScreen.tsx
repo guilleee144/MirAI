@@ -4,12 +4,15 @@ import { useState, useCallback, useMemo, type ReactNode } from 'react'
 import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Image, Dimensions } from 'react-native'
 import LinearGradient from 'react-native-linear-gradient'
 import { useNavigation, useFocusEffect } from '@react-navigation/native'
+import { useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/providers/AuthProvider'
 import { supabase } from '@/services/supabase'
 import { AniListLogo, SteamLogo } from '@/components/ui/ConnectionLogos'
 import { TasteRadar } from '@/components/ui/TasteRadar'
 import { syncConnections } from '@/features/connections/services/syncConnections'
 import { fetchProfileItems } from '../profileData'
+import { FavoritesSection } from '../FavoritesSection'
+import { avatarQueryKey } from '../useAvatarUrl'
 import {
   XP_RULES,
   computeTaste,
@@ -136,6 +139,7 @@ function XpRow({ label, detail, xp, color }: { label: string; detail: string; xp
 export function ProfileScreen() {
   const { user, signOut } = useAuth()
   const navigation = useNavigation()
+  const queryClient = useQueryClient()
   const [profile, setProfile] = useState<Profile | null>(null)
   const [items, setItems] = useState<ProfileItem[]>([])
   const [onboardingGenres, setOnboardingGenres] = useState<Record<string, number>>({})
@@ -155,6 +159,8 @@ export function ProfileScreen() {
 
     setProfile(profileData)
     setItems(profileItems)
+    // The Profile tab icon shows this photo; keep its cache in step (e.g. after EditProfile).
+    queryClient.setQueryData(avatarQueryKey(user.id), profileData?.avatar_url ?? null)
     setOnboardingGenres((tasteData?.genres as Record<string, number> | null) ?? {})
     setIsLoading(false)
 
@@ -179,7 +185,7 @@ export function ProfileScreen() {
         })
         .catch(() => undefined)
     }
-  }, [user])
+  }, [user, queryClient])
 
   useFocusEffect(
     useCallback(() => {
@@ -286,6 +292,8 @@ export function ProfileScreen() {
             <StatCard value={gamesPlayed} label="Games Played" color="#2EE59D" />
           </View>
         </View>
+
+        <FavoritesSection />
 
         {/* Taste: one chart for anime & manga, one for games */}
         <View style={{ marginTop: 28, paddingHorizontal: 20 }}>

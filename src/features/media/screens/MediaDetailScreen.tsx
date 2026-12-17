@@ -7,6 +7,8 @@ import type { AppStackParamList } from '@/app/navigation/types'
 import { useMediaById } from '@/features/discover/hooks/useAniList'
 import { getTitle, formatScore, type AniListMedia } from '@/services/anilist'
 import { LibraryStatusButton } from '@/features/library/components/LibraryStatusButton'
+import { FavoriteButton } from '@/features/library/components/FavoriteButton'
+import { AnimeTrailer } from '@/features/media/components/AnimeTrailer'
 
 const { width, height } = Dimensions.get('window')
 
@@ -154,22 +156,17 @@ export function MediaDetailScreen({ route, navigation }: Props) {
                 genres: media.genres,
               }}
             />
-            <TouchableOpacity
-              style={{
-                width: 48,
-                height: 48,
-                borderRadius: 12,
-                backgroundColor: '#141826',
-                borderWidth: 1,
-                borderColor: 'rgba(255,255,255,0.08)',
-                alignItems: 'center',
-                justifyContent: 'center',
+            <FavoriteButton
+              target={{
+                contentType: media.type === 'MANGA' ? 'manga' : 'anime',
+                externalId: String(media.id),
+                title,
+                coverImage: media.coverImage.large ?? null,
               }}
-              activeOpacity={0.8}
-            >
-              <Text style={{ fontSize: 18 }}>♡</Text>
-            </TouchableOpacity>
+            />
           </View>
+
+          <AnimeTrailer trailer={media.trailer} />
 
           {/* Genres */}
           {media.genres.length > 0 && (

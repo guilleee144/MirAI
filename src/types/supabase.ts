@@ -74,6 +74,44 @@ export type Database = {
           },
         ]
       }
+      favorites: {
+        Row: {
+          content_type: Database["public"]["Enums"]["content_type"]
+          cover_image: string | null
+          created_at: string
+          external_id: string
+          id: string
+          title: string
+          user_id: string
+        }
+        Insert: {
+          content_type: Database["public"]["Enums"]["content_type"]
+          cover_image?: string | null
+          created_at?: string
+          external_id: string
+          id?: string
+          title: string
+          user_id: string
+        }
+        Update: {
+          content_type?: Database["public"]["Enums"]["content_type"]
+          cover_image?: string | null
+          created_at?: string
+          external_id?: string
+          id?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "favorites_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       memories: {
         Row: {
           content: string

@@ -18,6 +18,7 @@ const corsHeaders = {
 const OPENAI_MODEL = Deno.env.get('OPENAI_MODEL') ?? 'gpt-4o-mini'
 const HISTORY_LIMIT = 12 // short-term context: last N messages
 const LIBRARY_LIMIT = 12 // recently updated tracked titles
+const FAVORITES_LIMIT = 15 // titles the user hearted in the app
 const MAX_MESSAGE_CHARS = 2000
 const HOURLY_MESSAGE_LIMIT = 60 // cost guard per user
 
@@ -46,12 +47,16 @@ function buildSystemPrompt(ctx: {
   moods: string[]
   pacing: string | null
   library: { title: string; content_type: string; status: string | null; rating: number | null }[]
+  favorites: { title: string; content_type: string }[]
 }) {
   const library = ctx.library.length
     ? ctx.library
         .map((i) => `- ${i.title} (${i.content_type}${i.status ? `, ${i.status}` : ''}${i.rating ? `, rated ${i.rating}` : ''})`)
         .join('\n')
     : 'Nothing tracked yet.'
+  const favorites = ctx.favorites.length
+    ? ctx.favorites.map((i) => `- ${i.title} (${i.content_type})`).join('\n')
+    : 'None marked yet.'
 
   return `You are MirAI, a persistent AI companion for anime, manga and gaming fans. You are not a generic chatbot: you know this person, you remember what they tell you, and you recommend things the way a close friend with great taste would.
 
@@ -74,6 +79,8 @@ Bio: ${ctx.bio ?? 'not set'}
 Favourite genres: ${ctx.genres.join(', ') || 'unknown'}
 Preferred moods: ${ctx.moods.join(', ') || 'unknown'}
 Preferred pacing: ${ctx.pacing ?? 'unknown'}
+Favourites (what they love most, use it to understand their taste):
+${favorites}
 Recently tracked:
 ${library}`
 }
@@ -125,7 +132,7 @@ Deno.serve(async (req) => {
       return json({ error: "You're sending messages really fast. Take a short break and try again soon." }, 429)
     }
 
-    const [profileRes, tasteRes, historyRes, libraryRes] = await Promise.all([
+    const [profileRes, tasteRes, historyRes, libraryRes, favoritesRes] = await Promise.all([
       supabase.from('profiles').select('username, display_name, current_mood, bio').eq('id', user.id).maybeSingle(),
       supabase.from('user_taste').select('genres, moods, pacing').eq('user_id', user.id).maybeSingle(),
       supabase
@@ -140,6 +147,12 @@ Deno.serve(async (req) => {
         .eq('user_id', user.id)
         .order('updated_at', { ascending: false })
         .limit(LIBRARY_LIMIT),
+      supabase
+        .from('favorites')
+        .select('title, content_type')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(FAVORITES_LIMIT),
     ])
 
     const profile = profileRes.data
@@ -153,6 +166,7 @@ Deno.serve(async (req) => {
       moods: topKeys(taste?.moods as TasteMap),
       pacing: taste?.pacing ?? null,
       library: libraryRes.data ?? [],
+      favorites: favoritesRes.data ?? [], // empty if the table is missing or the query fails
     })
 
     const history = (historyRes.data ?? [])

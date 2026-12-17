@@ -2,68 +2,17 @@
 // Detail page for a game found in Discover. Registered as 'GameDetail' in AppStack.
 import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Dimensions, Linking } from 'react-native'
 import LinearGradient from 'react-native-linear-gradient'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import type { AppStackParamList } from '@/app/navigation/types'
-import { useAuth } from '@/providers/AuthProvider'
-import { supabase } from '@/services/supabase'
 import { GameImage } from '@/components/ui/GameImage'
 import { GameMedia } from '@/features/media/components/GameMedia'
 import { useStoreGameDetail } from '@/features/discover/hooks/useSteamStore'
-import { getStatusLabel, STATUS_COLORS } from '@/features/library/constants'
-import { getPlaytimeHours } from '@/features/library/libraryStats'
-import type { StoreGameDetail } from '@/services/steamStore'
+import { LibraryStatusButton } from '@/features/library/components/LibraryStatusButton'
 
 const { width } = Dimensions.get('window')
 const HERO_HEIGHT = Math.round((width * 215) / 460)
 
 type Props = NativeStackScreenProps<AppStackParamList, 'GameDetail'>
-
-/** The user's tracking row for this game, if they already have it in the library. */
-function useLibraryEntry(appId: string) {
-  const { user } = useAuth()
-  return useQuery({
-    queryKey: ['tracking', 'game', user?.id, appId],
-    enabled: !!user?.id,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('tracking')
-        .select('*')
-        .eq('user_id', user!.id)
-        .eq('content_type', 'game')
-        .eq('external_id', appId)
-        .maybeSingle()
-      if (error) throw new Error(error.message)
-      return data
-    },
-  })
-}
-
-function useAddToLibrary(game: StoreGameDetail | null | undefined, appId: string) {
-  const { user } = useAuth()
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: async () => {
-      if (!user?.id || !game) return
-      // ignoreDuplicates: never overwrite a row the Steam sync already filled in.
-      const { error } = await supabase.from('tracking').upsert(
-        {
-          user_id: user.id,
-          content_type: 'game' as const,
-          external_id: appId,
-          title: game.name,
-          cover_image: game.image,
-          status: 'plan_to_watch' as const,
-          progress: 0,
-          metadata: { steam_appid: game.id, source: 'discover' },
-        },
-        { onConflict: 'user_id,content_type,external_id', ignoreDuplicates: true }
-      )
-      if (error) throw new Error(error.message)
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['tracking', 'game', user?.id, appId] }),
-  })
-}
 
 function Badge({ label, color, background }: { label: string; color: string; background: string }) {
   return (
@@ -76,8 +25,6 @@ function Badge({ label, color, background }: { label: string; color: string; bac
 export function GameDetailScreen({ route, navigation }: Props) {
   const { id } = route.params
   const { data: game, isLoading, isError } = useStoreGameDetail(Number(id))
-  const { data: entry } = useLibraryEntry(id)
-  const addToLibrary = useAddToLibrary(game, id)
 
   const backButton = (
     <TouchableOpacity
@@ -120,9 +67,6 @@ export function GameDetailScreen({ route, navigation }: Props) {
     )
   }
 
-  const inLibrary = !!entry
-  const entryStatus = entry?.status ?? 'plan_to_watch'
-  const entryHours = entry ? getPlaytimeHours(entry) : 0
 
   return (
     <View style={{ flex: 1, backgroundColor: '#0B0F17' }}>
@@ -164,39 +108,16 @@ export function GameDetailScreen({ route, navigation }: Props) {
 
           {/* Library action */}
           <View style={{ flexDirection: 'row', gap: 10, marginBottom: 24 }}>
-            {inLibrary ? (
-              <View
-                style={{
-                  flex: 1,
-                  borderRadius: 12,
-                  paddingVertical: 14,
-                  alignItems: 'center',
-                  backgroundColor: '#141826',
-                  borderWidth: 1,
-                  borderColor: `${STATUS_COLORS[entryStatus]}55`,
-                }}
-              >
-                <Text style={{ color: STATUS_COLORS[entryStatus], fontSize: 14, fontWeight: '600' }}>
-                  In your library · {getStatusLabel('game', entryStatus)}
-                  {entryHours > 0 ? ` · ${entryHours}h` : ''}
-                </Text>
-              </View>
-            ) : (
-              <TouchableOpacity style={{ flex: 1 }} activeOpacity={0.85} disabled={addToLibrary.isPending} onPress={() => addToLibrary.mutate()}>
-                <LinearGradient
-                  colors={['#6C5CE7', '#8B7FF0']}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={{ borderRadius: 12, paddingVertical: 14, alignItems: 'center' }}
-                >
-                  {addToLibrary.isPending ? (
-                    <ActivityIndicator color="#fff" />
-                  ) : (
-                    <Text style={{ color: '#fff', fontSize: 14, fontWeight: '600' }}>+ Add to backlog</Text>
-                  )}
-                </LinearGradient>
-              </TouchableOpacity>
-            )}
+            <LibraryStatusButton
+              target={{
+                contentType: 'game',
+                externalId: id,
+                title: game.name,
+                coverImage: game.image,
+                genres: game.genres,
+                metadata: { steam_appid: game.id },
+              }}
+            />
             <TouchableOpacity
               onPress={() => Linking.openURL(`https://store.steampowered.com/app/${game.id}`)}
               activeOpacity={0.8}
@@ -213,9 +134,6 @@ export function GameDetailScreen({ route, navigation }: Props) {
               <Text style={{ color: '#B8C1D1', fontSize: 13, fontWeight: '600' }}>Steam ↗</Text>
             </TouchableOpacity>
           </View>
-          {addToLibrary.isError && (
-            <Text style={{ color: '#FF6B6B', fontSize: 12, marginTop: -14, marginBottom: 16 }}>Couldn't add it, try again.</Text>
-          )}
 
           <GameMedia gameId={game.id} trailer={game.trailer} screenshots={game.screenshots} />
 

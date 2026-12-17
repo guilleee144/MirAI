@@ -6,6 +6,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import type { AppStackParamList } from '@/app/navigation/types'
 import { useMediaById } from '@/features/discover/hooks/useAniList'
 import { getTitle, formatScore, type AniListMedia } from '@/services/anilist'
+import { LibraryStatusButton } from '@/features/library/components/LibraryStatusButton'
 
 const { width, height } = Dimensions.get('window')
 
@@ -143,16 +144,16 @@ export function MediaDetailScreen({ route, navigation }: Props) {
 
           {/* Action buttons */}
           <View style={{ flexDirection: 'row', gap: 10, marginBottom: 24 }}>
-            <TouchableOpacity style={{ flex: 1 }} activeOpacity={0.85}>
-              <LinearGradient
-                colors={['#6C5CE7', '#8B7FF0']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={{ borderRadius: 12, paddingVertical: 14, alignItems: 'center' }}
-              >
-                <Text style={{ color: '#fff', fontSize: 14, fontWeight: '600' }}>+ Add to list</Text>
-              </LinearGradient>
-            </TouchableOpacity>
+            <LibraryStatusButton
+              target={{
+                contentType: media.type === 'MANGA' ? 'manga' : 'anime',
+                externalId: String(media.id),
+                title,
+                coverImage: media.coverImage.large ?? null,
+                totalProgress: media.type === 'MANGA' ? media.chapters : media.episodes,
+                genres: media.genres,
+              }}
+            />
             <TouchableOpacity
               style={{
                 width: 48,
